@@ -1,158 +1,249 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Duo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;margin:0}
 :root{--bg:#050706;--p:#0b100d;--l:#173826;--t:#c8f5da;--d:#5d8c73;--g:#00ff9c;--gd:#00ff9c22;--r:#ff3355;--f:"Cascadia Mono","JetBrains Mono",Consolas,"Courier New",monospace}
 html,body{height:100%}
 body{background:var(--bg) repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px);color:var(--t);font:14px/1.5 var(--f);overflow:hidden}
+body::before{content:"";position:fixed;inset:-30%;pointer-events:none;background:radial-gradient(circle at 35% 40%,#00ff9c14,transparent 35%),radial-gradient(circle at 75% 75%,#ff335509,transparent 25%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(9%,6%)}}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--l);border-radius:4px}
-#app{display:grid;grid-template-columns:1fr 340px;height:100%}
+#app{position:relative;display:grid;grid-template-columns:1fr 340px;height:100%}
 main{display:flex;flex-direction:column;min-width:0;padding:18px 22px;gap:12px}
 #brand{color:var(--g);font-weight:700;letter-spacing:.3em;font-size:13px;display:flex;align-items:center;gap:10px}
 #brand::before{content:"";width:28px;height:2px;background:var(--r)}
 #brand i{font-style:normal;animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
 #stage{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
 #tiles{display:flex;gap:22px;justify-content:center;align-items:center;flex:1}
-.tile{background:var(--p);border:1px solid var(--l);border-radius:6px;padding:28px 36px;text-align:center;min-width:230px;position:relative}
+.tile{background:linear-gradient(160deg,#101a14,#080c0a);border:1px solid var(--l);border-radius:10px;padding:28px 36px;text-align:center;min-width:230px;position:relative;transition:.3s}
+.tile.live{border-color:#0b6b40;box-shadow:0 0 30px #00ff9c18}
 .tile::before,.tile::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--g);opacity:.8}
 .tile::before{left:-1px;top:-1px;border-right:0;border-bottom:0}.tile::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.boot .tile{animation:up .6s both}.boot .tile+.tile{animation-delay:.12s}
 .av{width:116px;height:116px;border-radius:50%;margin:0 auto 14px;background:#0f1a14 center/cover;border:2px solid var(--l);display:grid;place-items:center;font-size:44px;font-weight:700;color:var(--g);transition:.15s}
 .me .av,.me .name{cursor:pointer}.me .av:hover{border-color:var(--g)}
-.talk .av{border-color:var(--g);box-shadow:0 0 0 3px var(--gd),0 0 22px #00ff9c88}
+.talk .av{border-color:var(--g);box-shadow:0 0 0 3px var(--gd),0 0 22px #00ff9c88;animation:wave 1s ease-out infinite}
+@keyframes wave{from{box-shadow:0 0 0 0 #00ff9caa,0 0 20px #00ff9c66}to{box-shadow:0 0 0 18px #00ff9c00,0 0 20px #00ff9c66}}
 .name{font-weight:700;font-size:16px;color:var(--t)}
 .st{color:var(--d);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .st::before{content:"●";margin-right:6px;color:var(--r)}.st.on{color:var(--g)}.st.on::before{color:var(--g)}
 .off{opacity:.6}
 .screens #tiles{flex:0 0 auto;justify-content:flex-start}
-.screens .tile{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;min-width:0;text-align:left}
+.screens .tile{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;min-width:0;text-align:left;border-radius:40px}
 .screens .tile::before,.screens .tile::after{display:none}
 .screens .av{width:40px;height:40px;font-size:17px;margin:0}
 .screens .talk .av{box-shadow:0 0 12px #00ff9c88}
 #screens{flex:1;display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:1fr;min-height:0}
 #screens:empty{display:none}
-.vid{position:relative;background:#000;border:1px solid var(--l);border-radius:6px;overflow:hidden;min-width:0}
+.vid{position:relative;background:#000;border:1px solid var(--l);border-radius:8px;overflow:hidden;min-width:0;animation:zoom .4s both}
+@keyframes zoom{from{opacity:0;transform:scale(.94)}}
 .vid video{width:100%;height:100%;object-fit:contain;display:block}
 .vid span{position:absolute;left:10px;top:10px;background:#000c;border:1px solid var(--l);padding:2px 10px;border-radius:3px;font-size:12px;color:var(--g)}
 .vid span::before{content:"● LIVE ";color:var(--r);font-weight:700}
 #net{text-align:center;color:var(--d);font-size:12px}#net::before{content:"> "}
-#bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-button{font:inherit;color:var(--g);background:transparent;border:1px solid var(--l);border-radius:4px;padding:9px 16px;cursor:pointer;transition:.12s}
-button:hover:not(:disabled){border-color:var(--g);box-shadow:0 0 12px var(--gd);background:var(--gd)}
+#bar{align-self:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#0b100dcc;border:1px solid var(--l);border-radius:14px;box-shadow:0 10px 30px #0008}
+button{font:inherit;color:var(--g);background:transparent;border:1px solid var(--l);border-radius:6px;padding:9px 16px;cursor:pointer;transition:.12s}
+button:hover:not(:disabled){border-color:var(--g);box-shadow:0 0 12px var(--gd);background:var(--gd);transform:translateY(-2px)}
+button:active:not(:disabled){transform:scale(.95)}
 button:disabled{opacity:.35;cursor:default}
 button.on{background:var(--g);color:#001a0e;border-color:var(--g);font-weight:700}
 button.on:hover:not(:disabled){background:#4dffb8;box-shadow:0 0 16px #00ff9c66}
 button.red{color:var(--r);border-color:var(--r);background:#ff335511}
 button.red:hover:not(:disabled){background:var(--r);color:#fff;border-color:var(--r);box-shadow:0 0 14px #ff335566}
+button.ring{animation:ring 1.2s infinite}@keyframes ring{0%{box-shadow:0 0 0 0 #00ff9ccc}100%{box-shadow:0 0 0 14px #00ff9c00}}
 #chat{background:var(--p);border-left:1px solid var(--l);display:flex;flex-direction:column;min-height:0}
 #log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
-.m{max-width:88%;padding:7px 11px;border:1px solid var(--l);border-radius:4px;background:#0f1713;align-self:flex-start;word-break:break-word}
+.m{max-width:88%;padding:7px 11px;border:1px solid var(--l);border-radius:6px;background:#0f1713;align-self:flex-start;word-break:break-word}
 .m.mine{align-self:flex-end;background:#062417;border-color:#0b6b40;color:#d9ffe9}
+.m.new{animation:up .3s both}
 .m small{display:block;font-size:11px;color:var(--d)}.m small:first-child:not(:last-child){color:var(--g)}.m a{color:var(--g)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
 #f{display:flex;gap:8px;padding:12px;border-top:1px solid var(--l)}
-input{min-width:0;background:#000;color:var(--t);border:1px solid var(--l);border-radius:4px;padding:9px 12px;font:inherit;caret-color:var(--g)}
-input:focus{outline:none;border-color:var(--g);box-shadow:0 0 10px var(--gd)}
+input,textarea,select{min-width:0;background:#000;color:var(--t);border:1px solid var(--l);border-radius:6px;padding:9px 12px;font:inherit;caret-color:var(--g)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--g);box-shadow:0 0 10px var(--gd)}
+textarea{width:100%;min-height:60px;font-size:11px;resize:vertical;word-break:break-all}
+select{width:100%}
 #msg{flex:1}
 :focus-visible{outline:2px solid var(--g);outline-offset:2px}
-.ov{position:fixed;inset:0;background:#000d;display:grid;place-items:center;z-index:9}.ov[hidden]{display:none}
-.box{background:var(--p);border:1px solid var(--g);border-radius:6px;padding:24px;width:min(560px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 0 40px #00ff9c22}
+.ov{position:fixed;inset:0;background:#000d;display:grid;place-items:center;z-index:9;backdrop-filter:blur(6px);animation:fade .2s}.ov[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.box{background:var(--p);border:1px solid var(--g);border-radius:10px;padding:24px;width:min(560px,92vw);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 40px #00ff9c22;animation:up .3s}
 .box h2{color:var(--g);font-size:16px;letter-spacing:.12em;text-transform:uppercase}.box h2::before{content:"// ";color:var(--r)}
-.box p,.box label{color:var(--d);font-size:12px}.row{display:flex;gap:8px}.row input{flex:1}
-#err{color:var(--r)}
-#plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:50vh;overflow:auto}
-.src{padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:left}.src img{width:100%;border-radius:3px}
-
-body::before{content:"";position:fixed;inset:-30%;pointer-events:none;background:radial-gradient(circle at 35% 40%,#00ff9c14,transparent 35%),radial-gradient(circle at 75% 75%,#ff335509,transparent 25%);animation:drift 18s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate(9%,6%)}}
-#app{position:relative}
-#bar{align-self:center;padding:10px;background:#0b100dcc;border:1px solid var(--l);border-radius:14px;box-shadow:0 10px 30px #0008}
-button,.tile,.av{border-radius:10px}.av{border-radius:50%}
-button:hover:not(:disabled){transform:translateY(-2px)}button:active:not(:disabled){transform:scale(.95)}
-.tile{background:linear-gradient(160deg,#101a14,#080c0a);transition:.3s}
-.tile.live{border-color:#0b6b40;box-shadow:0 0 30px #00ff9c18}
-.boot .tile{animation:up .6s both}.boot .tile+.tile{animation-delay:.12s}
-@keyframes up{from{opacity:0;transform:translateY(24px)}}
-.talk .av{animation:wave 1s ease-out infinite}
-@keyframes wave{from{box-shadow:0 0 0 0 #00ff9caa,0 0 20px #00ff9c66}to{box-shadow:0 0 0 18px #00ff9c00,0 0 20px #00ff9c66}}
-.m.new{animation:up .3s both}
-.vid{animation:zoom .4s both}@keyframes zoom{from{opacity:0;transform:scale(.94)}}
-button.ring{animation:ring 1.2s infinite}@keyframes ring{0%{box-shadow:0 0 0 0 #00ff9ccc}100%{box-shadow:0 0 0 14px #00ff9c00}}
-.ov{backdrop-filter:blur(6px);animation:fade .2s}@keyframes fade{from{opacity:0}}
-.box{animation:up .3s;max-height:94vh;overflow:auto}
-select{background:#000;color:var(--t);border:1px solid var(--l);border-radius:10px;padding:9px 12px;font:inherit;width:100%}
-select:hover,select:focus{border-color:var(--g);outline:none}
+.box p,.box label{color:var(--d);font-size:12px}
+.row{display:flex;gap:8px}.row input{flex:1}.row>*{flex:1}
+.step{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px dashed var(--l)}
+#err,#lerr{color:var(--r);font-size:12px}
 #meter{height:8px;flex:none;background:#000;border:1px solid var(--l);border-radius:8px;overflow:hidden}
 #meter b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#00ff9c,#00ff9c 75%,#ff3355);clip-path:inset(0 100% 0 0);transition:clip-path .08s}
+#plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:50vh;overflow:auto}
+.src{padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:left}.src img{width:100%;border-radius:4px}
+@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:1fr 40%}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style></head><body class="boot">
 <div id="app">
-<main><div id="brand">DUO<i>_</i></div><div id="stage"><div id="tiles"></div><div id="screens"></div></div>
+<main><div id="brand">DUO<i>_</i></div>
+<div id="stage"><div id="tiles"></div><div id="screens"></div></div>
 <div id="net"></div>
-<div id="bar"><button id="call"></button><button id="mic"></button><button id="scr"></button><button id="cfg">Настройки</button></div></main>
+<div id="bar"><button id="call"></button><button id="mic"></button><button id="scr"></button><button id="link">Связь</button><button id="cfg">Настройки</button></div></main>
 <aside id="chat"><div id="log"></div><div id="f"><input id="msg" autocomplete="off" placeholder="Написать сообщение"><button id="send">Отправить</button></div></aside>
 </div>
+
 <div id="setup" class="ov" hidden><div class="box">
-<h2>Комната для двоих</h2>
+<h2>Настройки</h2>
 <label>Твоё имя</label><input id="name" maxlength="24">
-<label>Микрофон (проверь: скажи что-нибудь)</label><select id="mics"></select><div id="meter"><b></b></div>
+<label>Микрофон (скажи что-нибудь, полоска должна бежать)</label><select id="mics"></select><div id="meter"><b></b></div>
 <label>Наушники / динамики</label><select id="spk"></select>
-<label>Код комнаты</label><div class="row"><input id="code"><button id="gen">Создать</button><button id="copy">Копировать</button></div>
-<p>Один создаёт код и отправляет другу, второй вставляет его же. Код нужен только один раз, приложение запомнит его.</p>
-<p id="err"></p><div class="row"><button id="cancel">Отмена</button><button id="go" class="on">Готово</button></div>
+<p id="err"></p>
+<div class="row"><button id="cancel">Отмена</button><button id="go" class="on">Готово</button></div>
 </div></div>
+
+<div id="linker" class="ov" hidden><div class="box">
+<h2>Связь с другом</h2>
+<p>Серверов нет. Обмен занимает минуту: тексты вы пересылаете друг другу в любом мессенджере. Нужен заново после каждого перезапуска приложения.</p>
+<div class="step"><label>1. Ты начинаешь</label><button id="mk">Создать приглашение</button>
+<textarea id="offerOut" readonly placeholder="Здесь появится приглашение"></textarea><button id="cpOffer">Копировать приглашение</button></div>
+<div class="step"><label>2. Вставь ответ друга и подключись</label>
+<textarea id="answerIn" placeholder="Сюда вставь ответ друга"></textarea><button id="accept">Подключить</button></div>
+<div class="step"><label>Или тебе прислали приглашение</label>
+<textarea id="offerIn" placeholder="Сюда вставь приглашение"></textarea><button id="mkAnswer">Создать ответ</button>
+<textarea id="answerOut" readonly placeholder="Здесь появится ответ"></textarea><button id="cpAnswer">Копировать ответ</button></div>
+<p id="lerr"></p>
+<div class="row"><button id="lclose">Закрыть</button></div>
+</div></div>
+
 <div id="picker" class="ov" hidden><div class="box"><h2>Что показать?</h2><div id="plist"></div>
-<label><input type="checkbox" id="paudio" checked> Передавать звук компьютера (в наушниках, иначе друг услышит себя)</label>
+<label><input type="checkbox" id="paudio" checked> Передавать звук компьютера (лучше в наушниках, иначе друг услышит эхо)</label>
 <div class="row"><button id="pcancel">Отмена</button></div></div></div>
+
 <audio id="ra" autoplay></audio><input id="file" type="file" accept="image/*" hidden>
-<script src="node_modules/peerjs/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duo:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 let uid=L('uid',null);if(!uid){uid=crypto.randomUUID();S('uid',uid)}
-let me=L('me',{name:'',avatar:''}),pr=L('peer',{uid:'',name:'',avatar:''}),code=L('code',''),hist=L('hist',[]);
-let peer,slot,other,base,conn,gen=0,inCall=false,peerCall=false,local,voice,screen,screenCall,rcall,AC;
-const net=t=>$('#net').textContent=t,online=()=>!!(conn&&conn.open);
+let me=L('me',{name:'',avatar:''}),pr=L('peer',{name:'',avatar:''}),hist=L('hist',[]);
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+const AUDIO={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+let pc=null,dc=null,ready=false,polite=false,making=false,ignoreOffer=false;
+let inCall=false,peerCall=false,local=null,micSender=null,screen=null,screenSenders=[],rstreams=new Map(),AC;
+let seen=new Set(hist.map(m=>m.id));
+const net=t=>$('#net').textContent=t;
+const online=()=>!!dc&&dc.readyState==='open'&&ready;
+const send=o=>{if(online())dc.send(JSON.stringify(o))};
 
-/* соединение: PeerJS только знакомит вас, дальше всё идёт напрямую */
-async function start(){
-  const g=++gen;peerGone();conn?.close();conn=null;peer?.destroy();peer=null;
-  if(!code)return;
-  base='duo'+(await sha(code)).slice(0,20);reg('a',g);
+/* код-приглашение: всё сжато в одну строку, которую можно переслать текстом */
+const encode=d=>{const b=new TextEncoder().encode(JSON.stringify({type:d.type,sdp:d.sdp}));let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'DUO1.'+btoa(s)};
+function decode(t){
+  const s=t.replace(/\s/g,'');if(!s.startsWith('DUO1.'))throw new Error('format');
+  const bin=atob(s.slice(5)),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+  if(!o.type||!o.sdp)throw new Error('format');return o;
 }
-function reg(s,g){
-  if(g!==gen)return;
-  net('Подключаемся…');
-  const p=new Peer(base+s);
-  p.on('open',()=>{if(g!==gen)return p.destroy();peer=p;slot=s;other=base+(s==='a'?'b':'a');net('Ждём друга…');p.on('call',onCall);p.on('connection',setConn);dial()});
-  p.on('disconnected',()=>{if(g===gen&&!p.destroyed)p.reconnect()});
-  p.on('error',e=>{
-    if(g!==gen)return;
-    if(e.type==='peer-unavailable'){conn=null;return}
-    p.destroy();
-    if(e.type==='unavailable-id'){if(s==='a')reg('b',g);else{net('Комната занята, пробуем снова…');setTimeout(()=>reg('a',g),6000)}}
-    else{net('Нет связи с сервером знакомства, пробуем снова…');setTimeout(()=>reg('a',g),5000)}
-  });
+const iceDone=p=>new Promise(r=>{
+  if(p.iceGatheringState==='complete')return r();
+  const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);r()}};
+  p.addEventListener('icegatheringstatechange',f);setTimeout(r,8000);
+});
+
+/* соединение: WebRTC напрямую, один канал для чата и сигналов, медиа идёт по тем же трекам */
+function newPc(){
+  const P=new RTCPeerConnection({iceServers:ICE});pc=P;
+  P.onicecandidate=({candidate})=>{if(candidate&&ready)send({t:'sig',c:candidate})};
+  P.onnegotiationneeded=async()=>{if(!ready||pc!==P)return;try{making=true;await P.setLocalDescription();send({t:'sig',d:P.localDescription})}catch(e){console.error(e)}finally{making=false}};
+  P.ontrack=({streams})=>{
+    const s=streams[0];if(!s)return;
+    rstreams.set(s.id,s);
+    if(s.getVideoTracks().length)return showPeerScreen(s);
+    if($('#ra').srcObject!==s){$('#ra').srcObject=s;applySink();watch(s,'peer')}
+  };
+  P.onconnectionstatechange=()=>{if(pc===P&&(P.connectionState==='failed'||P.connectionState==='closed'))lost()};
+  return P;
 }
-function dial(){if(peer&&slot==='b'&&!conn)setConn(peer.connect(other,{reliable:true}))}
-setInterval(dial,4000);
-function setConn(c){
-  if(conn&&conn.open){c.close();return}
-  conn=c;
-  const open=()=>{net('Друг на связи');c.send({t:'profile',uid,...me});c.send({t:'hist',msgs:hist});c.send({t:'call',on:inCall});sendScreen();tiles();ui()};
-  c.open?open():c.on('open',open);
-  c.on('data',onData);
-  c.on('close',()=>{if(conn===c){conn=null;peerGone();net('Ждём друга…');tiles();ui()}});
-  c.on('error',()=>{});
+function bindDc(c){
+  dc=c;
+  c.onopen=()=>{
+    ready=true;net('Друг на связи');
+    send({t:'profile',...me});
+    for(let i=0;i<hist.length;i+=50)send({t:'hist',msgs:hist.slice(i,i+50)});
+    send({t:'call',on:inCall});
+    closeLinker();tiles();ui();
+  };
+  c.onclose=()=>lost();
+  c.onmessage=({data})=>onMsg(JSON.parse(data));
 }
-function onData(d){
-  if(d.t==='profile'){pr={uid:d.uid,name:d.name,avatar:d.avatar};S('peer',pr);tiles();renderLog()}
+function onMsg(d){
+  if(d.t==='profile'){pr={name:d.name,avatar:d.avatar};S('peer',pr);tiles();renderLog()}
   else if(d.t==='hist')merge(d.msgs);
   else if(d.t==='chat')merge([d.m]);
-  else if(d.t==='call'){peerCall=d.on;if(!d.on){voice?.close();voice=null}else maybeCall();ui()}
+  else if(d.t==='call'){peerCall=d.on;if(!d.on)$('#ra').srcObject=null;ui()}
+  else if(d.t==='screen-off')vid('peer');
+  else if(d.t==='sig')onSig(d).catch(console.error);
 }
-function peerGone(){peerCall=false;voice?.close();voice=null;rcall?.close();rcall=null;screenCall?.close();screenCall=null;vid('peer')}
+async function onSig(d){
+  if(!pc)return;
+  if(d.d){
+    const desc=d.d,coll=desc.type==='offer'&&(making||pc.signalingState!=='stable');
+    ignoreOffer=!polite&&coll;if(ignoreOffer)return;
+    await pc.setRemoteDescription(desc);
+    if(desc.type==='offer'){await pc.setLocalDescription();send({t:'sig',d:pc.localDescription})}
+  }else if(d.c){try{await pc.addIceCandidate(d.c)}catch(e){if(!ignoreOffer)console.error(e)}}
+}
+function closeLink(){
+  if(dc){dc.onopen=dc.onclose=dc.onmessage=null;try{dc.close()}catch{}}
+  if(pc){pc.onicecandidate=pc.onnegotiationneeded=pc.ontrack=pc.onconnectionstatechange=null;try{pc.close()}catch{}}
+  dc=pc=null;ready=false;making=false;resetState();
+}
+function resetState(){
+  peerCall=false;micSender=null;screenSenders=[];rstreams.clear();
+  $('#ra').srcObject=null;vid('peer');
+  if(local){local.getTracks().forEach(t=>t.stop());local=null}
+  inCall=false;
+  if(screen){screen.getTracks().forEach(t=>t.stop());screen=null}
+  vid('me');
+}
+function lost(){
+  if(!pc&&!dc)return;
+  closeLink();net('Связь потеряна. Нажми «Связь» и обменяйтесь новыми кодами');tiles();ui();
+}
+async function makeOffer(){
+  closeLink();polite=false;
+  const P=newPc();
+  bindDc(P.createDataChannel('duo'));
+  try{
+    await P.setLocalDescription(await P.createOffer());
+    await iceDone(P);
+    $('#offerOut').value=encode(P.localDescription);$('#answerIn').value='';
+    $('#lerr').textContent='Отправь приглашение другу и вставь его ответ ниже.';
+  }catch(e){$('#lerr').textContent='Не получилось создать приглашение: '+e.message}
+}
+async function accept(){
+  if(!pc||pc.signalingState!=='have-local-offer')return $('#lerr').textContent='Сначала создай приглашение.';
+  let o;try{o=decode($('#answerIn').value);if(o.type!=='answer')throw 0}
+  catch{return $('#lerr').textContent='Ответ не распознан. Вставь его целиком, без обрезки.'}
+  try{await pc.setRemoteDescription(o);$('#lerr').textContent='Подключаем…'}
+  catch(e){$('#lerr').textContent='Не получилось подключиться: '+e.message}
+}
+async function makeAnswer(){
+  let o;try{o=decode($('#offerIn').value);if(o.type!=='offer')throw 0}
+  catch{return $('#lerr').textContent='Приглашение не распознано. Вставь его целиком.'}
+  closeLink();polite=true;
+  const P=newPc();
+  P.ondatachannel=({channel})=>bindDc(channel);
+  try{
+    await P.setRemoteDescription(o);
+    await P.setLocalDescription(await P.createAnswer());
+    await iceDone(P);
+    $('#answerOut').value=encode(P.localDescription);
+    $('#lerr').textContent='Отправь ответ другу. Как только он вставит его, связь установится.';
+  }catch(e){$('#lerr').textContent='Не получилось создать ответ: '+e.message}
+}
+function openLinker(){$('#linker').hidden=false;$('#lerr').textContent=online()?'Связь установлена.':''}
+function closeLinker(){$('#linker').hidden=true}
+$('#link').onclick=openLinker;$('#lclose').onclick=closeLinker;
+$('#mk').onclick=makeOffer;$('#accept').onclick=accept;$('#mkAnswer').onclick=makeAnswer;
+$('#cpOffer').onclick=()=>navigator.clipboard.writeText($('#offerOut').value);
+$('#cpAnswer').onclick=()=>navigator.clipboard.writeText($('#answerOut').value);
 
 /* профиль */
-function profile(p){me={...me,...p};S('me',me);tiles();conn?.open&&conn.send({t:'profile',uid,...me})}
+function profile(p){me={...me,...p};S('me',me);tiles();send({t:'profile',...me})}
 $('#tiles').onclick=e=>{if(e.target.closest('.me .av'))$('#file').click();else if(e.target.closest('.me .name'))openSetup()};
 $('#file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -165,85 +256,90 @@ function tiles(){
   $('#tiles').innerHTML=t('me',me,true,inCall?'в звонке':'в сети',true)+t('peer',pr,false,!online()?'не в сети':peerCall?'в звонке':'в сети',online());
 }
 
-/* чат: история хранится у каждого локально и синхронизируется при встрече */
+/* чат: история хранится у каждого и синхронизируется при подключении */
 function merge(list){
   const ids=new Set(hist.map(m=>m.id));let n=0;
-  list.forEach(m=>{if(m&&m.id&&!ids.has(m.id)){hist.push({id:m.id,by:m.by,text:String(m.text).slice(0,2000),ts:m.ts});n++}});
+  list.forEach(m=>{if(m&&m.id&&!ids.has(m.id)){ids.add(m.id);hist.push({id:m.id,by:m.by,text:String(m.text).slice(0,2000),ts:m.ts});n++}});
   if(n){hist.sort((a,b)=>a.ts-b.ts);hist=hist.slice(-500);S('hist',hist);renderLog()}
 }
-let seen=new Set(hist.map(m=>m.id));
 function renderLog(){
   const l=$('#log');
-  l.innerHTML=hist.map(m=>{const mine=m.by===uid;
-    const fresh=!seen.has(m.id);seen.add(m.id);return `<div class="m ${mine?'mine':''} ${fresh?'new':''}">${mine?'':`<small>${E(pr.name||'Друг')}</small>`}${E(m.text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}<small>${new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`}).join('');
+  l.innerHTML=hist.map(m=>{const mine=m.by===uid,fresh=!seen.has(m.id);seen.add(m.id);
+    return `<div class="m ${mine?'mine':''} ${fresh?'new':''}">${mine?'':`<small>${E(pr.name||'Друг')}</small>`}${E(m.text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}<small>${new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`}).join('');
   l.scrollTop=l.scrollHeight;
 }
 function sendMsg(){
   const text=$('#msg').value.trim();if(!text)return;
   const m={id:crypto.randomUUID(),by:uid,text,ts:Date.now()};
-  merge([m]);conn?.open&&conn.send({t:'chat',m});$('#msg').value='';
+  merge([m]);send({t:'chat',m});$('#msg').value='';
 }
 $('#send').onclick=sendMsg;$('#msg').onkeydown=e=>e.key==='Enter'&&sendMsg();
 
-/* голос: звонит всегда тот, кто занял слот b */
+/* голос */
+async function getMic(){
+  const md=navigator.mediaDevices,id=L('mic','');
+  if(id)try{return await md.getUserMedia({audio:{...AUDIO,deviceId:{exact:id}}})}catch{}
+  return md.getUserMedia({audio:AUDIO});
+}
 async function join(){
+  if(!online())return openLinker();
   try{local=await getMic()}
   catch{return alert('Нет доступа к микрофону. Проверь, что он подключён и разрешён в Windows.')}
-  inCall=true;watch(local,'me');conn?.open&&conn.send({t:'call',on:true});maybeCall();ui();
+  inCall=true;watch(local,'me');
+  micSender=pc.addTrack(local.getAudioTracks()[0],local);
+  send({t:'call',on:true});ui();
 }
 function leave(){
-  local.getTracks().forEach(t=>t.stop());local=null;inCall=false;voice?.close();voice=null;
-  conn?.open&&conn.send({t:'call',on:false});ui();
+  if(local){local.getTracks().forEach(t=>t.stop());local=null}
+  inCall=false;
+  if(micSender&&pc){try{pc.removeTrack(micSender)}catch{}}
+  micSender=null;send({t:'call',on:false});ui();
 }
-function maybeCall(){
-  if(!inCall||!peerCall||slot!=='b'||voice||!online())return;
-  bindVoice(peer.call(other,local,{metadata:{type:'voice'},sdpTransform:s=>s.replace('useinbandfec=1','useinbandfec=1;maxaveragebitrate=128000')}));
-}
-function bindVoice(c){
-  voice=c;
-  c.on('stream',s=>{$('#ra').srcObject=s;applySink();watch(s,'peer')});
-  c.on('close',()=>{if(voice===c)voice=null});
-}
-function onCall(c){
-  const t=c.metadata?.type;
-  if(t==='voice'){if(!local)return c.close();voice?.close();c.answer(local);bindVoice(c)}
-  else if(t==='screen'){
-    rcall?.close();rcall=c;c.answer();
-    c.on('stream',s=>vid('peer',s,(pr.name||'Друг')+' показывает экран'));
-    c.on('close',()=>{if(rcall===c){rcall=null;vid('peer')}});
-  }
+async function switchMic(){
+  if(!local)return;
+  const old=local,next=await getMic();
+  if(local!==old){next.getTracks().forEach(t=>t.stop());return}
+  const nt=next.getAudioTracks()[0];nt.enabled=old.getAudioTracks()[0].enabled;
+  if(micSender)await micSender.replaceTrack(nt);
+  old.getTracks().forEach(t=>t.stop());local=next;watch(local,'me');
 }
 
 /* экран: каждый показывает независимо, можно обоим сразу */
 function pickSource(){return new Promise(async res=>{
   const list=await api.sources(),o=$('#picker');o.hidden=false;
-  $('#plist').innerHTML=list.map(s=>`<button class="src" data-id="${s.id}"><img src="${s.thumb}"><span>${E(s.name)}</span></button>`).join('');
-  const done=v=>{o.hidden=true;res(v)};
+  $('#plist').innerHTML=list.map(s=>`<button class="src" data-id="${E(s.id)}"><img src="${s.thumb}"><span>${E(s.name)}</span></button>`).join('');
+  const done=v=>{o.hidden=true;$('#plist').onclick=null;res(v)};
   $('#plist').onclick=e=>{const b=e.target.closest('.src');if(b)done({id:b.dataset.id,audio:$('#paudio').checked})};
   $('#pcancel').onclick=()=>done(null);
 })}
 async function share(){
   if(screen)return stopShare();
+  if(!online())return openLinker();
   if(window.api){const c=await pickSource();if(!c)return;await api.pick(c)}
   try{screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:60},audio:true})}catch{return}
   screen.getVideoTracks()[0].onended=stopShare;
-  vid('me',screen,'Ты показываешь экран',true);sendScreen();ui();
+  addScreen();vid('me',screen,'Ты показываешь экран',true);ui();
 }
-function sendScreen(){
-  if(!screen||!online())return;
-  screenCall?.close();screenCall=peer.call(other,screen,{metadata:{type:'screen'}});
-  try{screenCall.peerConnection.getSenders().forEach(s=>{if(s.track?.kind==='video'){s.track.contentHint='detail';const p=s.getParameters();p.encodings=p.encodings?.length?p.encodings:[{}];p.encodings[0].maxBitrate=8e6;s.setParameters(p).catch(()=>{})}})}catch{}
+function addScreen(){
+  if(!screen||!pc)return;
+  screen.getTracks().forEach(t=>{
+    const s=pc.addTrack(t,screen);screenSenders.push(s);
+    if(t.kind==='video'){t.contentHint='detail';try{const p=s.getParameters();p.encodings=p.encodings?.length?p.encodings:[{}];p.encodings[0].maxBitrate=8e6;s.setParameters(p).catch(()=>{})}catch{}}
+  });
 }
 function stopShare(){
   if(!screen)return;
-  screenCall?.close();screenCall=null;screen.getTracks().forEach(t=>t.stop());screen=null;vid('me');ui();
+  if(pc)screenSenders.forEach(s=>{try{pc.removeTrack(s)}catch{}});
+  screenSenders=[];screen.getTracks().forEach(t=>t.stop());screen=null;
+  send({t:'screen-off'});vid('me');ui();
 }
+function showPeerScreen(s){vid('peer',s,(pr.name||'Друг')+' показывает экран')}
 function vid(k,s,label,muted){
   let el=$('#v-'+k);
   if(!s){el&&el.remove()}
   else{
     if(!el){el=document.createElement('div');el.id='v-'+k;el.className='vid';el.innerHTML='<video autoplay playsinline></video><span></span>';$('#screens').append(el);el.ondblclick=()=>el.requestFullscreen()}
-    el.firstChild.muted=!!muted;el.firstChild.srcObject=s;el.lastChild.textContent=label;applySink();
+    const v=el.firstChild;v.muted=!!muted;if(v.srcObject!==s)v.srcObject=s;el.lastChild.textContent=label;applySink();
   }
   $('#stage').classList.toggle('screens',!!$('#screens').children.length);
 }
@@ -257,26 +353,7 @@ function watch(s,k){
   },100);
 }
 
-/* настройки и кнопки */
-function openSetup(){$('#name').value=me.name;$('#code').value=code;$('#err').textContent='';$('#cancel').hidden=!code||!me.name;$('#setup').hidden=false;test()}
-$('#gen').onclick=()=>{$('#code').value=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('')};
-$('#copy').onclick=()=>navigator.clipboard.writeText($('#code').value);
-$('#cancel').onclick=closeSetup;
-$('#go').onclick=()=>{
-  const n=$('#name').value.trim(),c=$('#code').value.trim().toLowerCase();
-  if(!n||c.length<6)return $('#err').textContent='Введи имя и код (минимум 6 символов).';
-  closeSetup();profile({name:n.slice(0,24)});
-  if(c!==code){code=c;S('code',c);start()}
-};
-$('#cfg').onclick=openSetup;
-
-/* выбор устройств */
-const AUDIO={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
-async function getMic(){
-  const md=navigator.mediaDevices,id=L('mic','');
-  if(id)try{return await md.getUserMedia({audio:{...AUDIO,deviceId:{exact:id}}})}catch{}
-  return md.getUserMedia({audio:AUDIO});
-}
+/* устройства и настройки */
 function applySink(){document.querySelectorAll('#ra,.vid video').forEach(el=>el.setSinkId?.(L('spk','')).catch(()=>{}))}
 async function fillDevices(){
   const all=await navigator.mediaDevices.enumerateDevices();
@@ -286,7 +363,7 @@ async function fillDevices(){
     const saved=L(key,'');$(sel).value=list.some(d=>d.deviceId===saved)?saved:'';
   }
 }
-let probe,probeN=0;
+let probe=null,probeN=0;
 function stopTest(){probeN++;probe?.getTracks().forEach(t=>t.stop());probe=null}
 async function test(){
   stopTest();const n=probeN;
@@ -301,29 +378,35 @@ async function test(){
     $('#meter b').style.clipPath=`inset(0 ${100-Math.min(100,m*1.6)}% 0 0)`;requestAnimationFrame(draw);
   })();
 }
+function openSetup(){$('#name').value=me.name;$('#err').textContent='';$('#setup').hidden=false;test()}
 function closeSetup(){stopTest();$('#setup').hidden=true}
-async function switchMic(){
-  if(!local)return;
-  const next=await getMic(),old=local,t=next.getAudioTracks()[0];
-  if(!local){t.stop();return}
-  t.enabled=old.getAudioTracks()[0].enabled;
-  await voice?.peerConnection?.getSenders().find(s=>s.track?.kind==='audio')?.replaceTrack(t);
-  local=next;old.getTracks().forEach(x=>x.stop());watch(local,'me');
-}
+$('#go').onclick=()=>{
+  const n=$('#name').value.trim();
+  if(!n)return $('#err').textContent='Введи имя.';
+  closeSetup();profile({name:n.slice(0,24)});
+};
+$('#cancel').onclick=closeSetup;
+$('#cfg').onclick=openSetup;
 $('#mics').onchange=async e=>{S('mic',e.target.value);await test();switchMic().catch(()=>alert('Не получилось переключить микрофон.'))};
 $('#spk').onchange=e=>{S('spk',e.target.value);applySink()};
 navigator.mediaDevices.addEventListener('devicechange',()=>{if(!$('#setup').hidden)fillDevices()});
-setTimeout(()=>document.body.classList.remove('boot'),900);
+
+/* кнопки */
 function ui(){
   const muted=local&&!local.getAudioTracks()[0].enabled;
-  $('#call').textContent=inCall?'Выйти из звонка':'Войти в звонок';$('#call').className=inCall?'red':peerCall?'on ring':'on';
+  $('#call').textContent=inCall?'Выйти из звонка':'Войти в звонок';
+  $('#call').className=inCall?'red':(peerCall?'on ring':'on');
   $('#mic').disabled=!inCall;$('#mic').textContent=muted?'Включить микрофон':'Выключить микрофон';$('#mic').className=muted?'red':'';
-  $('#scr').disabled=!online();$('#scr').textContent=screen?'Остановить показ':'Показать экран';$('#scr').className=screen?'red':'';
+  $('#scr').disabled=!online()&&!screen;$('#scr').textContent=screen?'Остановить показ':'Показать экран';$('#scr').className=screen?'red':'';
   tiles();
 }
 $('#call').onclick=()=>inCall?leave():join();
 $('#mic').onclick=()=>{const t=local.getAudioTracks()[0];t.enabled=!t.enabled;ui()};
 $('#scr').onclick=share;
+
+/* старт */
+$('#net').textContent='Не подключено';
 renderLog();ui();
-if(code&&me.name)start();else openSetup();
+if(!me.name)openSetup();else openLinker();
+setTimeout(()=>document.body.classList.remove('boot'),900);
 </script></body></html>
