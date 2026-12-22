@@ -59,7 +59,30 @@ input:focus{outline:none;border-color:var(--g);box-shadow:0 0 10px var(--gd)}
 #err{color:var(--r)}
 #plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:50vh;overflow:auto}
 .src{padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:left}.src img{width:100%;border-radius:3px}
-</style></head><body>
+
+body::before{content:"";position:fixed;inset:-30%;pointer-events:none;background:radial-gradient(circle at 35% 40%,#00ff9c14,transparent 35%),radial-gradient(circle at 75% 75%,#ff335509,transparent 25%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(9%,6%)}}
+#app{position:relative}
+#bar{align-self:center;padding:10px;background:#0b100dcc;border:1px solid var(--l);border-radius:14px;box-shadow:0 10px 30px #0008}
+button,.tile,.av{border-radius:10px}.av{border-radius:50%}
+button:hover:not(:disabled){transform:translateY(-2px)}button:active:not(:disabled){transform:scale(.95)}
+.tile{background:linear-gradient(160deg,#101a14,#080c0a);transition:.3s}
+.tile.live{border-color:#0b6b40;box-shadow:0 0 30px #00ff9c18}
+.boot .tile{animation:up .6s both}.boot .tile+.tile{animation-delay:.12s}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.talk .av{animation:wave 1s ease-out infinite}
+@keyframes wave{from{box-shadow:0 0 0 0 #00ff9caa,0 0 20px #00ff9c66}to{box-shadow:0 0 0 18px #00ff9c00,0 0 20px #00ff9c66}}
+.m.new{animation:up .3s both}
+.vid{animation:zoom .4s both}@keyframes zoom{from{opacity:0;transform:scale(.94)}}
+button.ring{animation:ring 1.2s infinite}@keyframes ring{0%{box-shadow:0 0 0 0 #00ff9ccc}100%{box-shadow:0 0 0 14px #00ff9c00}}
+.ov{backdrop-filter:blur(6px);animation:fade .2s}@keyframes fade{from{opacity:0}}
+.box{animation:up .3s;max-height:94vh;overflow:auto}
+select{background:#000;color:var(--t);border:1px solid var(--l);border-radius:10px;padding:9px 12px;font:inherit;width:100%}
+select:hover,select:focus{border-color:var(--g);outline:none}
+#meter{height:8px;flex:none;background:#000;border:1px solid var(--l);border-radius:8px;overflow:hidden}
+#meter b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#00ff9c,#00ff9c 75%,#ff3355);clip-path:inset(0 100% 0 0);transition:clip-path .08s}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style></head><body class="boot">
 <div id="app">
 <main><div id="brand">DUO<i>_</i></div><div id="stage"><div id="tiles"></div><div id="screens"></div></div>
 <div id="net"></div>
@@ -69,6 +92,8 @@ input:focus{outline:none;border-color:var(--g);box-shadow:0 0 10px var(--gd)}
 <div id="setup" class="ov" hidden><div class="box">
 <h2>Комната для двоих</h2>
 <label>Твоё имя</label><input id="name" maxlength="24">
+<label>Микрофон (проверь: скажи что-нибудь)</label><select id="mics"></select><div id="meter"><b></b></div>
+<label>Наушники / динамики</label><select id="spk"></select>
 <label>Код комнаты</label><div class="row"><input id="code"><button id="gen">Создать</button><button id="copy">Копировать</button></div>
 <p>Один создаёт код и отправляет другу, второй вставляет его же. Код нужен только один раз, приложение запомнит его.</p>
 <p id="err"></p><div class="row"><button id="cancel">Отмена</button><button id="go" class="on">Готово</button></div>
@@ -122,7 +147,7 @@ function onData(d){
   if(d.t==='profile'){pr={uid:d.uid,name:d.name,avatar:d.avatar};S('peer',pr);tiles();renderLog()}
   else if(d.t==='hist')merge(d.msgs);
   else if(d.t==='chat')merge([d.m]);
-  else if(d.t==='call'){peerCall=d.on;if(!d.on){voice?.close();voice=null}else maybeCall();tiles()}
+  else if(d.t==='call'){peerCall=d.on;if(!d.on){voice?.close();voice=null}else maybeCall();ui()}
 }
 function peerGone(){peerCall=false;voice?.close();voice=null;rcall?.close();rcall=null;screenCall?.close();screenCall=null;vid('peer')}
 
@@ -136,7 +161,7 @@ $('#file').onchange=async e=>{
   profile({avatar:c.toDataURL('image/jpeg',.85)});e.target.value='';
 };
 function tiles(){
-  const t=(k,u,mine,st,on)=>`<div class="tile ${mine?'me':''} ${on?'':'off'}" data-id="${k}"><div class="av" style="${u.avatar?`background-image:url(${u.avatar})`:''}" ${mine?'title="Сменить аватарку"':''}>${u.avatar?'':E((u.name||'?')[0].toUpperCase())}</div><div><div class="name" ${mine?'title="Настройки"':''}>${E(u.name||(mine?'Ты':'Друг'))}${mine?' (ты)':''}</div><div class="st ${on?'on':''}">${st}</div></div></div>`;
+  const t=(k,u,mine,st,on)=>`<div class="tile ${mine?'me':''} ${on?'':'off'} ${st==='в звонке'?'live':''}" data-id="${k}"><div class="av" style="${u.avatar?`background-image:url(${u.avatar})`:''}" ${mine?'title="Сменить аватарку"':''}>${u.avatar?'':E((u.name||'?')[0].toUpperCase())}</div><div><div class="name" ${mine?'title="Настройки"':''}>${E(u.name||(mine?'Ты':'Друг'))}${mine?' (ты)':''}</div><div class="st ${on?'on':''}">${st}</div></div></div>`;
   $('#tiles').innerHTML=t('me',me,true,inCall?'в звонке':'в сети',true)+t('peer',pr,false,!online()?'не в сети':peerCall?'в звонке':'в сети',online());
 }
 
@@ -146,10 +171,11 @@ function merge(list){
   list.forEach(m=>{if(m&&m.id&&!ids.has(m.id)){hist.push({id:m.id,by:m.by,text:String(m.text).slice(0,2000),ts:m.ts});n++}});
   if(n){hist.sort((a,b)=>a.ts-b.ts);hist=hist.slice(-500);S('hist',hist);renderLog()}
 }
+let seen=new Set(hist.map(m=>m.id));
 function renderLog(){
   const l=$('#log');
   l.innerHTML=hist.map(m=>{const mine=m.by===uid;
-    return `<div class="m ${mine?'mine':''}">${mine?'':`<small>${E(pr.name||'Друг')}</small>`}${E(m.text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}<small>${new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`}).join('');
+    const fresh=!seen.has(m.id);seen.add(m.id);return `<div class="m ${mine?'mine':''} ${fresh?'new':''}">${mine?'':`<small>${E(pr.name||'Друг')}</small>`}${E(m.text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}<small>${new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`}).join('');
   l.scrollTop=l.scrollHeight;
 }
 function sendMsg(){
@@ -161,7 +187,7 @@ $('#send').onclick=sendMsg;$('#msg').onkeydown=e=>e.key==='Enter'&&sendMsg();
 
 /* голос: звонит всегда тот, кто занял слот b */
 async function join(){
-  try{local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  try{local=await getMic()}
   catch{return alert('Нет доступа к микрофону. Проверь, что он подключён и разрешён в Windows.')}
   inCall=true;watch(local,'me');conn?.open&&conn.send({t:'call',on:true});maybeCall();ui();
 }
@@ -175,7 +201,7 @@ function maybeCall(){
 }
 function bindVoice(c){
   voice=c;
-  c.on('stream',s=>{$('#ra').srcObject=s;watch(s,'peer')});
+  c.on('stream',s=>{$('#ra').srcObject=s;applySink();watch(s,'peer')});
   c.on('close',()=>{if(voice===c)voice=null});
 }
 function onCall(c){
@@ -217,7 +243,7 @@ function vid(k,s,label,muted){
   if(!s){el&&el.remove()}
   else{
     if(!el){el=document.createElement('div');el.id='v-'+k;el.className='vid';el.innerHTML='<video autoplay playsinline></video><span></span>';$('#screens').append(el);el.ondblclick=()=>el.requestFullscreen()}
-    el.firstChild.muted=!!muted;el.firstChild.srcObject=s;el.lastChild.textContent=label;
+    el.firstChild.muted=!!muted;el.firstChild.srcObject=s;el.lastChild.textContent=label;applySink();
   }
   $('#stage').classList.toggle('screens',!!$('#screens').children.length);
 }
@@ -232,20 +258,65 @@ function watch(s,k){
 }
 
 /* настройки и кнопки */
-function openSetup(){$('#name').value=me.name;$('#code').value=code;$('#err').textContent='';$('#cancel').hidden=!code||!me.name;$('#setup').hidden=false}
+function openSetup(){$('#name').value=me.name;$('#code').value=code;$('#err').textContent='';$('#cancel').hidden=!code||!me.name;$('#setup').hidden=false;test()}
 $('#gen').onclick=()=>{$('#code').value=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('')};
 $('#copy').onclick=()=>navigator.clipboard.writeText($('#code').value);
-$('#cancel').onclick=()=>$('#setup').hidden=true;
+$('#cancel').onclick=closeSetup;
 $('#go').onclick=()=>{
   const n=$('#name').value.trim(),c=$('#code').value.trim().toLowerCase();
   if(!n||c.length<6)return $('#err').textContent='Введи имя и код (минимум 6 символов).';
-  $('#setup').hidden=true;profile({name:n.slice(0,24)});
+  closeSetup();profile({name:n.slice(0,24)});
   if(c!==code){code=c;S('code',c);start()}
 };
 $('#cfg').onclick=openSetup;
+
+/* выбор устройств */
+const AUDIO={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+async function getMic(){
+  const md=navigator.mediaDevices,id=L('mic','');
+  if(id)try{return await md.getUserMedia({audio:{...AUDIO,deviceId:{exact:id}}})}catch{}
+  return md.getUserMedia({audio:AUDIO});
+}
+function applySink(){document.querySelectorAll('#ra,.vid video').forEach(el=>el.setSinkId?.(L('spk','')).catch(()=>{}))}
+async function fillDevices(){
+  const all=await navigator.mediaDevices.enumerateDevices();
+  for(const[sel,kind,key]of[['#mics','audioinput','mic'],['#spk','audiooutput','spk']]){
+    const list=all.filter(d=>d.kind===kind&&d.deviceId!=='default'&&d.deviceId!=='communications');
+    $(sel).innerHTML='<option value="">Как в Windows</option>'+list.map(d=>`<option value="${E(d.deviceId)}">${E(d.label||'Устройство')}</option>`).join('');
+    const saved=L(key,'');$(sel).value=list.some(d=>d.deviceId===saved)?saved:'';
+  }
+}
+let probe,probeN=0;
+function stopTest(){probeN++;probe?.getTracks().forEach(t=>t.stop());probe=null}
+async function test(){
+  stopTest();const n=probeN;
+  let s;try{s=await getMic()}catch{return fillDevices()}
+  if(n!==probeN)return s.getTracks().forEach(t=>t.stop());
+  probe=s;fillDevices();
+  AC=AC||new AudioContext();AC.resume();
+  const a=AC.createAnalyser(),d=new Uint8Array(512);a.fftSize=512;AC.createMediaStreamSource(s).connect(a);
+  (function draw(){
+    if(n!==probeN)return;
+    a.getByteTimeDomainData(d);let m=0;for(const x of d)m=Math.max(m,Math.abs(x-128));
+    $('#meter b').style.clipPath=`inset(0 ${100-Math.min(100,m*1.6)}% 0 0)`;requestAnimationFrame(draw);
+  })();
+}
+function closeSetup(){stopTest();$('#setup').hidden=true}
+async function switchMic(){
+  if(!local)return;
+  const next=await getMic(),old=local,t=next.getAudioTracks()[0];
+  if(!local){t.stop();return}
+  t.enabled=old.getAudioTracks()[0].enabled;
+  await voice?.peerConnection?.getSenders().find(s=>s.track?.kind==='audio')?.replaceTrack(t);
+  local=next;old.getTracks().forEach(x=>x.stop());watch(local,'me');
+}
+$('#mics').onchange=async e=>{S('mic',e.target.value);await test();switchMic().catch(()=>alert('Не получилось переключить микрофон.'))};
+$('#spk').onchange=e=>{S('spk',e.target.value);applySink()};
+navigator.mediaDevices.addEventListener('devicechange',()=>{if(!$('#setup').hidden)fillDevices()});
+setTimeout(()=>document.body.classList.remove('boot'),900);
 function ui(){
   const muted=local&&!local.getAudioTracks()[0].enabled;
-  $('#call').textContent=inCall?'Выйти из звонка':'Войти в звонок';$('#call').className=inCall?'red':'on';
+  $('#call').textContent=inCall?'Выйти из звонка':'Войти в звонок';$('#call').className=inCall?'red':peerCall?'on ring':'on';
   $('#mic').disabled=!inCall;$('#mic').textContent=muted?'Включить микрофон':'Выключить микрофон';$('#mic').className=muted?'red':'';
   $('#scr').disabled=!online();$('#scr').textContent=screen?'Остановить показ':'Показать экран';$('#scr').className=screen?'red':'';
   tiles();

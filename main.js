@@ -3,7 +3,7 @@ const path=require('path');
 let choice=null;
 app.whenReady().then(()=>{
   const ses=session.defaultSession;
-  ses.setPermissionRequestHandler((wc,perm,cb)=>cb(['media','display-capture'].includes(perm)));
+  ses.setPermissionRequestHandler((wc,perm,cb)=>cb(['media','display-capture','speaker-selection'].includes(perm)));
   ses.setDisplayMediaRequestHandler(async(req,cb)=>{
     const list=await desktopCapturer.getSources({types:['screen','window']});
     const src=list.find(s=>s.id===choice?.id)||list[0];
